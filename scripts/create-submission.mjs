@@ -58,6 +58,23 @@ for (const item of waiting) {
     continue;
   }
 
+  if (result.isArticle) {
+    // One About page edit per brand per batch; the next builds on it once merged
+    const key = `${result.brand}/about`;
+    if (claimed.has(key)) {
+      await upsertComment(api, item.number, [
+        '### Waiting on Another Edit',
+        '',
+        `#${claimed.get(key)} is already changing the **${result.brandName}** About page. Approve this one again after that's merged.`,
+      ].join('\n'));
+      await setLabels(api, item.number, [], ['approved']);
+      continue;
+    }
+    claimed.set(key, item.number);
+    batch.push({ issue: item, result });
+    continue;
+  }
+
   if (result.isUpdate) {
     // Updates replace a live logo on purpose, but two in one batch mustn't touch the same one
     const key = `${result.brand}/${result.variant}`;
@@ -96,6 +113,10 @@ const approvedAt = async (number) => {
 for (const b of batch) b.at = await approvedAt(b.issue.number);
 
 function writeFiles({ result, at }) {
+  if (result.isArticle) {
+    writeFileSync(join(ROOT, 'brands', result.brand, 'about.md'), result.text);
+    return;
+  }
   const { brand, variant, artist, logo } = result;
   const brandDir = join(ROOT, 'brands', brand);
   const variantDir = join(brandDir, variant);
@@ -143,7 +164,10 @@ function writeFiles({ result, at }) {
   }
 }
 
-const titleOf = ({ issue: i, result }) => `${result.isUpdate ? 'Update' : 'Add'} ${result.brandName} ${result.variantLabel} by @${i.user.login}`;
+const titleOf = ({ issue: i, result }) =>
+  result.isArticle
+    ? `${result.isNew ? 'Write' : 'Edit'} the ${result.brandName} About page by @${i.user.login}`
+    : `${result.isUpdate ? 'Update' : 'Add'} ${result.brandName} ${result.variantLabel} by @${i.user.login}`;
 
 // One commit per submission, each crediting its artist
 const numbers = batch.map((b) => b.issue.number);
@@ -158,7 +182,7 @@ git('push', '--force', 'origin', branch);
 
 const describe = (b) => [
   `- Closes #${b.issue.number}: ${titleOf(b)}`,
-  ...(b.result.isUpdate ? [`  - **What's changing:** ${b.result.changes}`] : []),
+  ...(b.result.isUpdate || b.result.isArticle ? [`  - **What's changing:** ${b.result.changes}`] : []),
   ...b.result.notes.map((n) => `  - ${n}`),
 ].join('\n');
 

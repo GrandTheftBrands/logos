@@ -1,0 +1,74 @@
+name: Edit Brand Info
+description: Write or improve a brand's About page (its history, appearances and facts).
+title: "[Brand Info] "
+labels: ["submission", "brand-edit"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This changes the **About** page of a brand on Grand Theft Brands. The bot checks it and shows a preview, then a maintainer reviews it. You're credited on the page.
+
+        Leave any field blank to keep what's there now. Type `none` in a fact to remove it.
+  - type: input
+    id: brand-page
+    attributes:
+      label: Brand Page
+      description: The link to the brand on Grand Theft Brands.
+      placeholder: https://grandtheftbrands.com/brands/vice-city-manatees
+    validations:
+      required: true
+  - type: input
+    id: industry
+    attributes:
+      label: Industry
+      placeholder: Professional basketball
+  - type: input
+    id: founded
+    attributes:
+      label: Founded
+  - type: input
+    id: headquarters
+    attributes:
+      label: Headquarters
+      placeholder: Vice City, Leonida
+  - type: input
+    id: parent
+    attributes:
+      label: Parent Company
+  - type: input
+    id: slogan
+    attributes:
+      label: Slogan
+  - type: input
+    id: first-appearance
+    attributes:
+      label: First Appearance
+      placeholder: GTA VI Trailer 1
+  - type: input
+    id: website
+    attributes:
+      label: Website
+      description: The brand's in-game website, if it has one.
+  - type: textarea
+    id: article
+    attributes:
+      label: Article
+      description: |
+        The whole About page in Markdown. To change a page that already exists, start from the current text (the **Edit This Page** link on the site fills it in for you). Leave blank to change only the facts.
+
+        Use `##` headings (History, Appearances, Trivia, Related Brands…), `[[Brand Name]]` to link another brand, and footnotes like `[^1]` for sources. No HTML or images. Write it yourself: don't copy from other wikis.
+      render: markdown
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources or Notes (Optional)
+      description: Anything the reviewer should know, such as where you saw it in the game.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirm
+      options:
+        - label: I wrote this myself and didn't copy it from another wiki or website.
+          required: true
+        - label: I didn't use AI to write it.
+          required: true

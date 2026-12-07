@@ -29,6 +29,37 @@ if (result.errors.length) {
   process.exit(0);
 }
 
+// Edit Brand Info: show the changes and the finished page (GitHub renders the Markdown)
+if (result.isArticle) {
+  const facts = Object.entries(result.front).filter(([k]) => !['contributors', 'updated', 'games'].includes(k));
+  await upsertComment(api, issue.number, [
+    `### ${result.isNew ? 'New About Page' : 'About Page Edit'} Ready for Review`,
+    '',
+    '| | |',
+    '|---|---|',
+    `| Brand | ${result.brandName} |`,
+    `| Changing | ${result.changes} |`,
+    `| Credited To | @${issue.user.login} |`,
+    `| Page | \`/brands/${result.brand}/about\` |`,
+    '',
+    ...result.notes.map((n) => `> ${n}`),
+    ...(result.notes.length ? [''] : []),
+    '<details><summary>Preview the page</summary>',
+    '',
+    ...(facts.length ? ['| Fact | |', '|---|---|', ...facts.map(([k, v]) => `| ${k.replace(/_/g, ' ')} | ${String(v).replace(/\|/g, '\\|')} |`), ''] : []),
+    result.body,
+    '',
+    '</details>',
+    '',
+    instant
+      ? 'You have **Instant Approval**, so this is approved automatically. A maintainer will merge it soon.'
+      : 'A maintainer will review this soon. You can still edit the issue; I’ll re-check it.',
+  ].join('\n'));
+  await setLabels(api, issue.number, ['ready-for-review'], ['needs-changes']);
+  if (instant && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'instant=true\n');
+  process.exit(0);
+}
+
 // Store the preview on the "previews" branch so the comment can show it
 const png = result.isUpdate && result.currentBuf
   ? await renderComparison(result.currentBuf, result.logo.buf)

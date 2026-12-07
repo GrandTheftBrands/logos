@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { unzipSync } from 'fflate';
 import sharp from 'sharp';
+import YAML from 'yaml';
 
 export const ROOT = resolve(import.meta.dirname, '..');
 export const taxonomy = JSON.parse(readFileSync(resolve(ROOT, 'taxonomy.json'), 'utf8'));
@@ -18,6 +19,55 @@ export const LIMITS = {
 export const slugify = (s) =>
   s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+// ---------- About articles (brands/<brand>/about.md) ----------
+
+export const ARTICLE_FACTS = ['industry', 'founded', 'headquarters', 'parent', 'slogan', 'first_appearance', 'website'];
+const ARTICLE_KEYS = [...ARTICLE_FACTS, 'games', 'draft', 'contributors', 'updated'];
+const HANDLE = /^[a-z0-9](?:[a-z0-9-]{0,38})$/;
+const DAY = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}Z)?$/;
+
+/** Splits about.md into its facts (front matter) and the Markdown article. Throws on bad YAML. */
+export function splitArticle(text) {
+  const clean = text.replace(/\r\n/g, '\n');
+  const match = clean.match(/^---\n([\s\S]*?)\n---\n?/);
+  return { front: match ? YAML.parse(match[1]) ?? {} : {}, body: match ? clean.slice(match[0].length) : clean };
+}
+
+/** Problems with an about.md, as messages (shared by the content check and the Edit Brand Info form) */
+export function articleErrors(text) {
+  const errors = [];
+  let front;
+  let body;
+  try {
+    ({ front, body } = splitArticle(text));
+  } catch (e) {
+    return [`the facts at the top aren't valid YAML (${e.message.split('\n')[0]})`];
+  }
+  const ids = (list) => list.map((x) => x.id);
+  for (const key of Object.keys(front)) {
+    if (!ARTICLE_KEYS.includes(key)) errors.push(`unknown field "${key}" (allowed: ${ARTICLE_KEYS.join(', ')})`);
+  }
+  for (const key of ARTICLE_FACTS) {
+    const v = front[key];
+    if (v !== undefined && v !== null && (typeof v === 'object' || String(v).length > 150)) errors.push(`${key} must be a short line of text`);
+  }
+  if (front.games !== undefined && (!Array.isArray(front.games) || front.games.some((g) => !ids(taxonomy.games).includes(g)))) {
+    errors.push(`games must be a list of ${ids(taxonomy.games).join(', ')}`);
+  }
+  if (front.contributors !== undefined && (!Array.isArray(front.contributors) || front.contributors.some((h) => !HANDLE.test(String(h).toLowerCase())))) {
+    errors.push('contributors must be a list of GitHub handles');
+  }
+  if (front.updated !== undefined && !DAY.test(String(front.updated))) errors.push('updated must be a YYYY-MM-DD date');
+  if (front.draft !== undefined && typeof front.draft !== 'boolean') errors.push('draft must be true or false');
+
+  if (!body.trim()) errors.push('the article is empty');
+  if (body.length > 30000) errors.push('the article is too long (keep it under 30,000 characters)');
+  // HTML is stripped by the site anyway; refusing it keeps articles plain Markdown
+  if (/<\/?[a-z!][^>]*>/i.test(body.replace(/`[^`]*`/g, ''))) errors.push('use Markdown, not HTML tags');
+  if (/!\[[^\]]*\]\(/.test(body)) errors.push("images aren't supported in articles yet");
+  return errors;
+}
 
 const idFor = (list, label) => list.find((x) => x.label === label)?.id;
 

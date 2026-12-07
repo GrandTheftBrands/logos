@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import YAML from 'yaml';
+import { validateBrandEdit } from './brand-edit.mjs';
 import { ROOT, checkExtra, checkLogo, download, freeSlot, parseIssueForm, readSubmission, readUpdate, taxonomy } from './lib.mjs';
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
@@ -55,6 +56,8 @@ function readCurrent({ brand, variant, pageArtist }, artist, errors) {
 }
 
 export async function validateIssue(issue, token) {
+  // Edit Brand Info issues change a brand's About page, not a logo
+  if (issue.labels.some((l) => l.name === 'brand-edit')) return validateBrandEdit(issue);
   const isUpdate = issue.labels.some((l) => l.name === 'update');
   const fields = parseIssueForm(issue.body);
   const sub = isUpdate ? readUpdate(fields) : readSubmission(fields);
