@@ -30,3 +30,42 @@ brands/<brand-slug>/
 | `featured` | `true` for the version shown in grids when a variant has several artists |
 | `lore` | `canon` (appears in the game) or `fanon` (fan-made / inspired) |
 | `label` | Display name when the folder isn't a plain type, e.g. `ESU Patch`, `Icon (Alternate)`, `Icon 2` |
+
+## About articles (`brands/<brand>/about.md`)
+
+Optional wiki-style article shown on the brand's **About** tab. Facts at the top (all optional), then the article in Markdown.
+
+```markdown
+---
+industry: Sports cars
+founded: 1950s
+headquarters: Vice City, Leonida
+parent: Grotti Group
+slogan: "…"
+games: [vi]
+first_appearance: GTA VI trailer
+website: grotti.com (in-game)
+contributors: [ttolerantss]
+updated: 2026-12-07
+draft: true            # hidden on the live site until removed
+---
+One or two sentences: what the brand is.
+
+## History
+## Appearances
+| Game | Where | Notes |
+|---|---|---|
+| GTA VI | Billboard, Downtown Vice City | |
+## Inspired By
+## Trivia
+## Related Brands
+[[Vice City Manatees]] links to another brand's page.
+
+A fact with a source.[^1]
+
+[^1]: GTA VI Trailer 2, 0:42.
+```
+
+- Plain Markdown only: no HTML. Images aren't supported yet.
+- `[[Brand Name]]` links to that brand; `[^1]` footnotes become the References list.
+- Write it yourself: don't copy from other wikis (their licences don't allow it).
