@@ -112,9 +112,20 @@ const approvedAt = async (number) => {
 };
 for (const b of batch) b.at = await approvedAt(b.issue.number);
 
+/** Changes brand.yml; null removes a field */
+function patchBrand(brand, patchFor) {
+  const file = join(ROOT, 'brands', brand, 'brand.yml');
+  const info = YAML.parse(readFileSync(file, 'utf8')) ?? {};
+  const patch = patchFor(info);
+  if (!Object.keys(patch).length) return;
+  const next = Object.fromEntries(Object.entries({ ...info, ...patch }).filter(([, v]) => v !== null));
+  writeFileSync(file, YAML.stringify(next));
+}
+
 function writeFiles({ result, at }) {
   if (result.isArticle) {
-    writeFileSync(join(ROOT, 'brands', result.brand, 'about.md'), result.text);
+    if (Object.keys(result.infoPatch).length) patchBrand(result.brand, () => result.infoPatch);
+    if (result.text) writeFileSync(join(ROOT, 'brands', result.brand, 'about.md'), result.text);
     return;
   }
   const { brand, variant, artist, logo } = result;
@@ -129,6 +140,13 @@ function writeFiles({ result, at }) {
       game: result.game,
       category: result.category,
       ...(result.brandDescription ? { description: result.brandDescription } : {}),
+      ...(result.counterpart ? { counterpart: result.counterpart } : {}),
+    }));
+  } else if (!result.isUpdate) {
+    // An existing brand keeps its details; the submission only fills in ones it doesn't have
+    patchBrand(brand, (info) => ({
+      ...(!info.description && result.brandDescription ? { description: result.brandDescription } : {}),
+      ...(!info.counterpart && result.counterpart ? { counterpart: result.counterpart } : {}),
     }));
   }
 
@@ -166,7 +184,7 @@ function writeFiles({ result, at }) {
 
 const titleOf = ({ issue: i, result }) =>
   result.isArticle
-    ? `${result.isNew ? 'Write' : 'Edit'} the ${result.brandName} About page by @${i.user.login}`
+    ? `${!result.text ? `Edit ${result.brandName} brand info` : `${result.isNew ? 'Write' : 'Edit'} the ${result.brandName} About page`} by @${i.user.login}`
     : `${result.isUpdate ? 'Update' : 'Add'} ${result.brandName} ${result.variantLabel} by @${i.user.login}`;
 
 // One commit per submission, each crediting its artist

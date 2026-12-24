@@ -15,7 +15,8 @@ brands/<brand-slug>/
 |---|---|
 | `name` | Display name, e.g. `Vice City Manatees` |
 | `game` | `vi` `v` `iv` `iii` `sa` `vc` |
-| `description` | Optional. One or two sentences shown on the brand's page and in search results (under 300 characters) |
+| `description` | Optional. One or two sentences shown on the brand's and its logos' pages, and in search results (plain text, under 300 characters) |
+| `counterpart` | Optional. The real company, team or organization the brand is based on, e.g. `Miami Heat` (under 100 characters) |
 | `category` | `game-logos` (the games' own logos) `business` `food` `apps-web` `radio` `vehicles` `locations` `weapons` `sports` `media` `fashion` `government` `emergency` `organisations` |
 
 **Variant folders** (one logo each): `primary` `icon` `wordmark` `text-lockup` `horizontal-lockup` `vertical-lockup` `badge`, or `other-<name>`. More than one of a type adds a name or number: `icon-alternate`, `icon-2`.

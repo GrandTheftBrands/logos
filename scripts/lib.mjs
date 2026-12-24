@@ -73,16 +73,38 @@ const idFor = (list, label) => list.find((x) => x.label === label)?.id;
 
 // ---------- Issue form parsing ----------
 
-/** Splits a rendered issue form ("### Label\n\nvalue") into { label: value }. */
-export function parseIssueForm(body = '') {
+/**
+ * Splits a rendered issue form ("### Label\n\nvalue") into { label: value }. Give the form's
+ * labels when a field can hold its own "### " headings, so those stay part of the field.
+ */
+export function parseIssueForm(body = '', labels = null) {
   const fields = {};
-  for (const block of body.split(/^### /m).slice(1)) {
-    const [label, ...rest] = block.split('\n');
+  let last = null;
+  for (const block of body.replace(/\r\n/g, '\n').split(/^### /m).slice(1)) {
+    const [heading, ...rest] = block.split('\n');
+    const label = heading.trim();
+    if (labels && last && (!labels.includes(label) || label in fields)) {
+      fields[last] += `\n\n### ${block.trim()}`;
+      continue;
+    }
     const value = rest.join('\n').trim();
-    fields[label.trim()] = value === '_No response_' ? '' : value;
+    fields[label] = value === '_No response_' ? '' : value;
+    last = label;
   }
   return fields;
 }
+
+/** Longest allowed text for the optional brand.yml fields */
+export const BRAND_LIMITS = { description: 300, counterpart: 100 };
+
+/** One line of plain text: these fields aren't Markdown on the site, so drop its markers */
+export const plainText = (value = '') =>
+  value
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__|`)(.+?)\1/gs, '$2')
+    .replace(/(^|[\s(])[*_](\S(?:.*?\S)?)[*_](?=[\s).,;:!?]|$)/g, '$1$2')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const ATTACHMENT = /https:\/\/(?:github\.com\/user-attachments\/(?:assets|files)\/[^\s)"'<>]+|(?:private-)?user-images\.githubusercontent\.com\/[^\s)"'<>]+)/g;
 export const attachmentUrls = (text = '') => [...new Set(text.match(ATTACHMENT) ?? [])];
@@ -118,8 +140,10 @@ export function readSubmission(fields) {
   const lore = idFor(taxonomy.lore, fields['Canon or Fanon']);
   if (!lore) errors.push('Pick **Canon** or **Fanon**.');
 
-  const brandDescription = (fields['Brand Description (Optional)'] ?? '').split(/\s+/).join(' ').trim();
-  if (brandDescription.length > 300) errors.push('**Brand Description** is too long. Keep it under 300 characters.');
+  const brandDescription = plainText(fields['Brand Description (Optional)']);
+  if (brandDescription.length > BRAND_LIMITS.description) errors.push(`**Brand Description** is too long. Keep it under ${BRAND_LIMITS.description} characters.`);
+  const counterpart = plainText(fields['Real-Life Counterpart (Optional)']);
+  if (counterpart.length > BRAND_LIMITS.counterpart) errors.push(`**Real-Life Counterpart** is too long. Keep it under ${BRAND_LIMITS.counterpart} characters.`);
 
   const logoUrls = attachmentUrls(fields['Logo File']);
   if (logoUrls.length === 0) errors.push('No file found in **Logo File**. Drag your SVG, PNG or .zip into that box.');
@@ -138,6 +162,7 @@ export function readSubmission(fields) {
     variantLabel,
     lore,
     brandDescription,
+    counterpart,
     logoUrl: logoUrls[0],
     extraUrls: attachmentUrls(fields['Extra Files (Optional)']),
   };

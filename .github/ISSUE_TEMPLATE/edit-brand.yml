@@ -1,14 +1,16 @@
 name: Edit Brand Info
-description: Write or improve a brand's About page (its history, appearances and facts).
+description: Add or fix a brand's description, real-life counterpart, facts or About page.
 title: "[Brand Info] "
 labels: ["submission", "brand-edit"]
 body:
   - type: markdown
     attributes:
       value: |
-        This changes the **About** page of a brand on Grand Theft Brands. The bot checks it and shows a preview, then a maintainer reviews it. You're credited on the page.
+        This changes a brand's details on Grand Theft Brands. The bot checks it and shows a preview, then a maintainer reviews it.
 
-        Leave any field blank to keep what's there now. Type `none` in a fact to remove it.
+        Only change what you want to: blank or untouched fields keep what's there now. Type `none` in a field to remove it.
+
+        The **Description** and **Real-Life Counterpart** show on the brand and all its logos. Everything from **Industry** down is for the brand's **About** page, where you're credited.
   - type: input
     id: brand-page
     attributes:
@@ -17,6 +19,17 @@ body:
       placeholder: https://grandtheftbrands.com/brands/vice-city-manatees
     validations:
       required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: One or two sentences on what the brand is and where it appears in the game (plain text, under 300 characters).
+  - type: input
+    id: counterpart
+    attributes:
+      label: Real-Life Counterpart
+      description: The real company, team or organization this brand is based on, if there is one.
+      placeholder: Miami Heat
   - type: input
     id: industry
     attributes:
@@ -57,7 +70,6 @@ body:
         The whole About page in Markdown. To change a page that already exists, start from the current text (the **Edit This Page** link on the site fills it in for you). Leave blank to change only the facts.
 
         Use `##` headings (History, Appearances, Trivia, Related Brands…), `[[Brand Name]]` to link another brand, and footnotes like `[^1]` for sources. No HTML or images. Write it yourself: don't copy from other wikis.
-      render: markdown
   - type: textarea
     id: sources
     attributes:

@@ -29,28 +29,38 @@ if (result.errors.length) {
   process.exit(0);
 }
 
+const cell = (v) => String(v).replace(/\|/g, '\\|');
+/** Preview rows for the brand.yml details (null: being removed) */
+const brandRows = ({ description, counterpart }) => [
+  ...(description === undefined || description === '' ? [] : [`| Brand Description | ${description === null ? '_Removed_' : cell(description)} |`]),
+  ...(counterpart === undefined || counterpart === '' ? [] : [`| Real-Life Counterpart | ${counterpart === null ? '_Removed_' : cell(counterpart)} |`]),
+];
+
 // Edit Brand Info: show the changes and the finished page (GitHub renders the Markdown)
 if (result.isArticle) {
   const facts = Object.entries(result.front).filter(([k]) => !['contributors', 'updated', 'games'].includes(k));
   await upsertComment(api, issue.number, [
-    `### ${result.isNew ? 'New About Page' : 'About Page Edit'} Ready for Review`,
+    `### ${!result.text ? 'Brand Info Edit' : result.isNew ? 'New About Page' : 'About Page Edit'} Ready for Review`,
     '',
     '| | |',
     '|---|---|',
     `| Brand | ${result.brandName} |`,
     `| Changing | ${result.changes} |`,
     `| Credited To | @${issue.user.login} |`,
-    `| Page | \`/brands/${result.brand}/about\` |`,
+    ...brandRows({ description: result.infoPatch.description, counterpart: result.infoPatch.counterpart }),
+    `| Page | \`/brands/${result.brand}${result.text ? '/about' : ''}\` |`,
     '',
     ...result.notes.map((n) => `> ${n}`),
     ...(result.notes.length ? [''] : []),
-    '<details><summary>Preview the page</summary>',
-    '',
-    ...(facts.length ? ['| Fact | |', '|---|---|', ...facts.map(([k, v]) => `| ${k.replace(/_/g, ' ')} | ${String(v).replace(/\|/g, '\\|')} |`), ''] : []),
-    result.body,
-    '',
-    '</details>',
-    '',
+    ...(result.text ? [
+      '<details><summary>Preview the page</summary>',
+      '',
+      ...(facts.length ? ['| Fact | |', '|---|---|', ...facts.map(([k, v]) => `| ${k.replace(/_/g, ' ')} | ${cell(v)} |`), ''] : []),
+      result.body,
+      '',
+      '</details>',
+      '',
+    ] : []),
     instant
       ? 'You have **Instant Approval**, so this is approved automatically. A maintainer will merge it soon.'
       : 'A maintainer will review this soon. You can still edit the issue; I’ll re-check it.',
@@ -107,6 +117,7 @@ await upsertComment(api, issue.number, [
   `| Category | ${label(taxonomy.categories, result.category)} |`,
   `| Logo Type | ${result.variantLabel} |`,
   `| Canon or Fanon | ${label(taxonomy.lore, result.lore)} |`,
+  ...(result.isUpdate ? [] : brandRows({ description: result.brandDescription, counterpart: result.counterpart })),
   ...(result.isUpdate ? [`| Current File | ${result.currentType.toUpperCase()} |`] : []),
   `| ${result.isUpdate ? 'New File' : 'File'} | ${logo.type.toUpperCase()}, ${logo.width} × ${logo.height}${logo.type === 'svg' ? ' (vector)' : ''} |`,
   ...(result.isUpdate ? [`| What's Changing | ${result.changes.replace(/\n+/g, ' ').replace(/\|/g, '\\|')} |`] : []),

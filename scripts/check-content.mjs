@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import YAML from 'yaml';
-import { ROOT, articleErrors, checkLogo, taxonomy } from './lib.mjs';
+import { BRAND_LIMITS, ROOT, articleErrors, checkLogo, taxonomy } from './lib.mjs';
 
 const errors = [];
 const dirs = (p) => readdirSync(p, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('.')).map((d) => d.name);
@@ -32,7 +32,9 @@ for (const brand of dirs(join(ROOT, 'brands'))) {
   const info = YAML.parse(readFileSync(brandFile, 'utf8')) ?? {};
   if (!info.name) errors.push(`${where}/brand.yml: missing name`);
   if (!ids(taxonomy.games).includes(info.game)) errors.push(`${where}/brand.yml: game "${info.game}" isn't one of ${ids(taxonomy.games).join(', ')}`);
-  if (info.description !== undefined && (typeof info.description !== 'string' || info.description.length > 300)) errors.push(`${where}/brand.yml: description must be text under 300 characters`);
+  for (const [key, max] of Object.entries(BRAND_LIMITS)) {
+    if (info[key] !== undefined && (typeof info[key] !== 'string' || info[key].length > max)) errors.push(`${where}/brand.yml: ${key} must be text under ${max} characters`);
+  }
   if (!ids(taxonomy.categories).includes(info.category)) errors.push(`${where}/brand.yml: category "${info.category}" isn't one of ${ids(taxonomy.categories).join(', ')}`);
 
   checkArticle(where);

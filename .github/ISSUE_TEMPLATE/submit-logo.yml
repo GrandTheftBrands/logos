@@ -100,8 +100,14 @@ body:
     id: brand-description
     attributes:
       label: Brand Description (Optional)
-      description: One or two sentences about the brand for its page on the site, such as what it is and where it appears in the game. Only used the first time a brand is added.
+      description: One or two sentences about the brand for its page on the site, such as what it is and where it appears in the game. Used if the brand doesn't have a description yet.
       placeholder: Vice City's professional basketball team, seen on billboards around Leonida.
+  - type: input
+    id: counterpart
+    attributes:
+      label: Real-Life Counterpart (Optional)
+      description: The real company, team or organization this brand is based on, if there is one.
+      placeholder: Miami Heat
   - type: textarea
     id: notes
     attributes:
